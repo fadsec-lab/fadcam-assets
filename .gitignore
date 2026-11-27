@@ -1,0 +1,6 @@
+# Build output from ./build-assets.sh
+/dist/
+
+# Large binaries are published as release assets, not committed. The models are the one
+# exception: they are small enough to live here (54 MB) and the build script needs them.
+*.zip
