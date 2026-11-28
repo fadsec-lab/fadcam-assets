@@ -1,14 +1,13 @@
 {
   "schema": 1,
   "assetSet": "assets-v1.0",
-  "generated": "2026-11-28",
   "baseUrl": "https://github.com/fadsec-lab/fadcam-assets/releases/download/assets-v1.0/",
   "assets": [
     {
       "id": "opencv",
       "abi": "arm64-v8a",
       "file": "opencv-5.1.0-arm64-v8a.zip",
-      "sha256": "38da2f26093774eb8ed51faa2b3f883fe80aa6d72c5a69b30fffd203f38f8cc4",
+      "sha256": "24a688b1da3a670865cc0453676484e75a5de4d4752c4ddfed4923e494bbfb56",
       "size": 12533548,
       "license": "Apache-2.0",
       "name": "OpenCV",
@@ -16,13 +15,14 @@
       "members": [
         "libc++_shared.so",
         "libopencv_java5.so"
-      ]
+      ],
+      "installedSize": 33995904
     },
     {
       "id": "ffmpeg",
       "abi": "arm64-v8a",
       "file": "ffmpeg-kit-full-6.0.2-lts-arm64-v8a.zip",
-      "sha256": "fa2b971560283afa9e6e40b0611a2741b30aa08a30b03b411776d8f059e735b9",
+      "sha256": "1af77e1bbb4618c4ce4d0942b7cba9f058ab86c073b0fc700700eb7cbd1df38e",
       "size": 12572283,
       "license": "GPL-3.0",
       "name": "ffmpeg-kit-full",
@@ -38,13 +38,14 @@
         "libffmpegkit_abidetect.so",
         "libswresample.so",
         "libswscale.so"
-      ]
+      ],
+      "installedSize": 25829000
     },
     {
       "id": "opencv",
       "abi": "armeabi-v7a",
       "file": "opencv-5.1.0-armeabi-v7a.zip",
-      "sha256": "a1ece8c28cf60a4cc5261eed96ff0e2f6f48a93d97445a5d0d8387e7022ca0bd",
+      "sha256": "532c2217c8d23401ce153db3ed3c2bf97c443adce284e01b5e3586f33ca1af12",
       "size": 10224109,
       "license": "Apache-2.0",
       "name": "OpenCV",
@@ -52,13 +53,14 @@
       "members": [
         "libc++_shared.so",
         "libopencv_java5.so"
-      ]
+      ],
+      "installedSize": 21779464
     },
     {
       "id": "ffmpeg",
       "abi": "armeabi-v7a",
       "file": "ffmpeg-kit-full-6.0.2-lts-armeabi-v7a.zip",
-      "sha256": "2d81d370ff95e2de3195e196b7cb0e1216d0166d9719c1618f5c6e19316b5463",
+      "sha256": "78702cb470ff98cd5992a3af5abab13c17f512a76363b64d215f074a22aa4e20",
       "size": 11988702,
       "license": "GPL-3.0",
       "name": "ffmpeg-kit-full",
@@ -74,27 +76,23 @@
         "libffmpegkit_abidetect.so",
         "libswresample.so",
         "libswscale.so"
-      ]
+      ],
+      "installedSize": 23272568
     },
     {
       "id": "models",
       "abi": "universal",
-      "file": "rfdetr-nano-v1.0-graph-a.tflite",
-      "sha256": "de71a9c0c3fb2e1c617f3a79b2ce3541ea33b7ceb9bd5e7edd752b067efe33a1",
-      "size": 48634176,
+      "file": "rfdetr-nano-v1.0.zip",
+      "sha256": "1017bdc43769273d4cfe2d1aed12cc8a030b22ee26384d9ce86dfed976b50832",
+      "size": 50889662,
       "license": "Apache-2.0",
-      "name": "RF-DETR Nano graph_a",
-      "version": "1.0"
-    },
-    {
-      "id": "models",
-      "abi": "universal",
-      "file": "rfdetr-nano-v1.0-graph-b.tflite",
-      "sha256": "ced9a6b29f8196c6d66c9864a11f4fd2d7e23bb5ab2d0d83f49101f85321fc86",
-      "size": 7594960,
-      "license": "Apache-2.0",
-      "name": "RF-DETR Nano graph_b",
-      "version": "1.0"
+      "name": "RF-DETR Nano",
+      "version": "1.0",
+      "members": [
+        "rfdetr-nano-v1.0-graph-a.tflite",
+        "rfdetr-nano-v1.0-graph-b.tflite"
+      ],
+      "installedSize": 56229136
     }
   ]
 }

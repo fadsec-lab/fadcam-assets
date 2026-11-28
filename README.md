@@ -10,7 +10,7 @@ the APK, and unpacks them into its own private storage.
 ## Quick start — if you just want everything
 
 Download **`fadcam-assets-v1.0-all.zip`** from the release and unzip it. You get every
-per-ABI bundle and both model graphs. This is for humans, mirrors, and offline setups; the
+per-ABI bundle and the models archive. This is for humans, mirrors, and offline setups; the
 app itself never downloads this file, because it would mean fetching both ABIs and every
 model regardless of the phone.
 
@@ -20,8 +20,7 @@ unzip fadcam-assets-v1.0-all.zip
 ├── opencv-5.1.0-armeabi-v7a.zip
 ├── ffmpeg-kit-full-6.0.2-lts-arm64-v8a.zip
 ├── ffmpeg-kit-full-6.0.2-lts-armeabi-v7a.zip
-├── rfdetr-nano-v1.0-graph-a.tflite
-├── rfdetr-nano-v1.0-graph-b.tflite
+├── rfdetr-nano-v1.0.zip
 └── LICENSES.zip
 ```
 
@@ -36,9 +35,9 @@ Only what the device can execute, one asset at a time, and only when you tap Dow
 |---|---|---|---|
 | OpenCV (motion detection) | 11.95 MB | 9.75 MB | Apache-2.0 |
 | ffmpeg-kit (Faditor, repair) | 11.99 MB | 11.43 MB | GPL-3.0 |
-| RF-DETR Nano models | 53.62 MB | same | Apache-2.0 |
+| RF-DETR Nano models | 48.53 MB | same | Apache-2.0 |
 
-A typical arm64 phone therefore fetches about **77 MB total**, and only if it uses all
+A typical arm64 phone therefore fetches about **72 MB total**, and only if it uses all
 three features. Nothing downloads in the background and nothing downloads without a tap.
 
 Per-ABI files exist precisely so a phone does not fetch code it cannot run. An arm64
@@ -64,20 +63,37 @@ nothing else provides it (LiteRT does not depend on it). Each bundle carries its
 so it is self-contained. Both bundles use the **same** build — OpenCV's — so they can never
 disagree about the runtime.
 
-## Building the assets yourself
+## Verifying and rebuilding
+
+The published files live in `assets/` and are committed. **The file in this repo is the
+file users download** — same bytes, same hash — so nothing has to be sourced from a FadCam
+checkout or a Gradle cache.
 
 ```bash
 git clone https://github.com/fadsec-lab/fadcam-assets.git
 cd fadcam-assets
-./build-assets.sh /path/to/FadCam
+./build-assets.sh --check     # verify all six files against the manifest, change nothing
+./build-assets.sh             # verify, build the all-in-one zip, regenerate the manifest
 ```
 
-It needs a FadCam checkout (for `app/libs/ffmpeg-kit-full-6.0-2.LTS.aar`), the OpenCV AAR
-in the Gradle cache, and `models/` in this repo. Output lands in `dist/`.
+`--check` is what CI runs and what to run before trusting a checkout. It reads the hashes
+from the committed `manifest-v1.0.json` and fails if any binary was altered or truncated.
 
-Nothing is compiled or patched: the shared libraries are copied out of the AARs the app
-already ships, so they are byte-identical. See [`BUILDING.md`](BUILDING.md) for provenance
-and how the ffmpeg bundle was originally produced.
+A full run additionally deletes and recreates `dist/`, builds `fadcam-assets-v1.0-all.zip`
+for humans/mirrors, and regenerates the manifest from the files on disk so the published
+hashes can never drift from the published binaries. When it finishes it prints the exact
+`cp`, `git`, and `gh release create` commands with this release's tag already filled in.
+
+`assets/` is read-only to the script. The only files it writes are `dist/*` and
+`manifest-v1.0.json`.
+
+### Where the binaries came from
+
+Nothing is compiled here. The `.so` files were copied once out of the AARs the app used to
+ship, and the models came from the LiteRT community release. That one-time extraction is
+documented in [`BUILDING.md`](BUILDING.md); it is not part of the normal workflow and the
+script deliberately does not repeat it, because every installed app pins the resulting
+hashes.
 
 ## Verifying a download
 

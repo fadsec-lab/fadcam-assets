@@ -1,6 +1,6 @@
-# Build output from ./build-assets.sh
+# Build output from ./build-assets.sh. Recreated on every run.
 /dist/
 
-# Large binaries are published as release assets, not committed. The models are the one
-# exception: they are small enough to live here (54 MB) and the build script needs them.
-*.zip
+# The published assets in assets/ ARE committed, deliberately. They are the exact bytes
+# users download, so their committed hashes are what every installed app verifies against.
+# Do not add a *.zip rule here.

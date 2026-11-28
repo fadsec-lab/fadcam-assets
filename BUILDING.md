@@ -1,4 +1,18 @@
-# Building the ffmpeg-kit bundle
+# Provenance of the published binaries
+
+This document records how the files in `assets/` were originally produced, so they can be
+rebuilt years from now without guessing. **It is not part of the normal workflow.**
+
+The normal workflow is `./build-assets.sh` from the repo root, which verifies the committed
+binaries and regenerates the manifest. It never rebuilds them: every installed app pins the
+published SHA-256, so silently changing a shipped binary would break every user. A rebuild
+is a deliberate, versioned event that produces a new tag.
+
+Read on only if you need to reproduce or re-derive a binary from source.
+
+---
+
+## Building the ffmpeg-kit bundle
 
 The `ffmpeg-kit-full-6.0.2-lts-<abi>.zip` assets are produced by this recipe,
 verbatim, from a pinned commit. It is recorded so the binaries can be rebuilt
