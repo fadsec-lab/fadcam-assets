@@ -10,7 +10,7 @@ the APK, and unpacks them into its own private storage.
 ## Quick start — if you just want everything
 
 Download **`fadcam-assets-v1.0-all.zip`** from the release and unzip it. You get every
-per-ABI bundle and the models archive. This is for humans, mirrors, and offline setups; the
+per-ABI bundle and the models archive. This is for offline installs and manual downloads; the
 app itself never downloads this file, because it would mean fetching both ABIs and every
 model regardless of the phone.
 
@@ -80,7 +80,7 @@ cd fadcam-assets
 from the committed `manifest-v1.0.json` and fails if any binary was altered or truncated.
 
 A full run additionally deletes and recreates `dist/`, builds `fadcam-assets-v1.0-all.zip`
-for humans/mirrors, and regenerates the manifest from the files on disk so the published
+containing every published file, and regenerates the manifest from disk so the published
 hashes can never drift from the published binaries. When it finishes it prints the exact
 `cp`, `git`, and `gh release create` commands with this release's tag already filled in.
 

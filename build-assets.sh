@@ -10,7 +10,7 @@
 #
 # WHAT THIS SCRIPT DOES
 #   1. Verifies every file in assets/ against its committed SHA-256.
-#   2. Builds the all-in-one convenience zip for humans, mirrors and offline setups.
+#   2. Builds the combined archive containing every published file, for offline installs.
 #   3. Regenerates manifest-vN.json from the files in assets/.
 #   4. Prints a summary and the exact commands to publish a release.
 #
@@ -39,27 +39,105 @@ TAG="assets-v${VERSION}"
 MANIFEST="$HERE/manifest-v${VERSION}.json"
 BASE_URL="https://github.com/fadsec-lab/fadcam-assets/releases/download/${TAG}/"
 
-CHECK_ONLY=0
-case "${1:-}" in
-  --check) CHECK_ONLY=1 ;;
-  --help|-h)
-    sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
-    exit 0 ;;
-  "") ;;
-  *) echo "unknown argument: $1 (try --help)" >&2; exit 2 ;;
-esac
-
 # ---------------------------------------------------------------------------------------
 # Colours. Disabled when stdout is not a terminal (pipes, CI logs, redirects to a file) and
 # when NO_COLOR is set, following https://no-color.org. Nothing depends on colour to be
 # readable, so a monochrome log loses no information.
+#
+# Defined before argument handling so --help and --version are coloured too, and so every
+# other message in this script can use the same palette.
 # ---------------------------------------------------------------------------------------
 if [[ -t 1 ]] && [[ -z ${NO_COLOR:-} ]]; then
   BOLD=$'\033[1m'; DIM=$'\033[2m'; RED=$'\033[31m'; GREEN=$'\033[32m'
-  YELLOW=$'\033[33m'; BLUE=$'\033[34m'; CYAN=$'\033[36m'; RESET=$'\033[0m'
+  YELLOW=$'\033[33m'; BLUE=$'\033[34m'; MAGENTA=$'\033[35m'; CYAN=$'\033[36m'
+  RESET=$'\033[0m'
 else
-  BOLD=''; DIM=''; RED=''; GREEN=''; YELLOW=''; BLUE=''; CYAN=''; RESET=''
+  BOLD=''; DIM=''; RED=''; GREEN=''; YELLOW=''; BLUE=''; MAGENTA=''; CYAN=''; RESET=''
 fi
+
+# ---------------------------------------------------------------------------------------
+# Help and version. Written as here-docs rather than echoing the script's own header so the
+# layout is controlled: a help screen that reflows with the source comments is not a help
+# screen. Sections are aligned and the command examples are indented to copy cleanly.
+# ---------------------------------------------------------------------------------------
+usage() {
+  printf '\n%s%sFadCam downloadable assets%s %s— build and verify%s\n' \
+    "$BOLD" "$CYAN" "$RESET" "$DIM" "$RESET"
+  printf '%sThe source of truth for the components FadCam downloads at runtime.%s\n' "$DIM" "$RESET"
+
+  printf '\n%s%sUSAGE%s\n' "$BOLD" "$BLUE" "$RESET"
+  printf '  %s./build-assets.sh%s [%sOPTION%s]\n' "$BOLD" "$RESET" "$YELLOW" "$RESET"
+
+  printf '\n%s%sOPTIONS%s\n' "$BOLD" "$BLUE" "$RESET"
+  # The flag column is padded on the *plain* text, then colourised. Padding the coloured
+  # string would count the escape bytes as characters and misalign the columns.
+  opt() {
+    local plain="$1" width=17
+    local pad=$(( width - ${#plain} ))
+    printf '  %s%s%s%*s%s\n' "$GREEN" "$plain" "$RESET" "$pad" '' "$2"
+  }
+  opt "(no option)"     "Verify, build the all-in-one zip, regenerate the manifest"
+  opt "-c, --check"     "Verify only. Writes nothing. Safe for CI."
+  opt "-h, --help"      "Show this help and exit."
+  opt "-V, --version"   "Print the script and asset-set version, then exit."
+
+  printf '\n%s%sWHAT A FULL RUN DOES%s\n' "$BOLD" "$BLUE" "$RESET"
+  printf '  %s1.%s Verify every file in %sassets/%s against its committed SHA-256\n' "$CYAN" "$RESET" "$BOLD" "$RESET"
+  printf '  %s2.%s Delete and rebuild %sdist/%s, then build the all-in-one zip\n' "$CYAN" "$RESET" "$BOLD" "$RESET"
+  printf '  %s3.%s Regenerate %smanifest-v%s.json%s from the files on disk\n' "$CYAN" "$RESET" "$BOLD" "$VERSION" "$RESET"
+  printf '  %s4.%s Print copy-ready commands to publish a release\n' "$CYAN" "$RESET"
+
+  printf '\n  %sIt never compiles or patches a binary. The files in assets/ are read-only to%s\n' "$DIM" "$RESET"
+  printf '  %sthis script, and a shipped binary is never silently changed: every installed%s\n' "$DIM" "$RESET"
+  printf '  %sapp pins its SHA-256.%s\n' "$DIM" "$RESET"
+
+  printf '\n%s%sEXAMPLES%s\n' "$BOLD" "$BLUE" "$RESET"
+  printf '  %s# Check a fresh clone without touching it%s\n' "$DIM" "$RESET"
+  printf '  %s./build-assets.sh --check%s\n' "$BOLD" "$RESET"
+  printf '\n  %s# Full run before publishing%s\n' "$DIM" "$RESET"
+  printf '  %s./build-assets.sh%s\n' "$BOLD" "$RESET"
+  printf '\n  %s# Verify a published file against the manifest%s\n' "$DIM" "$RESET"
+  printf '  %scurl -sL %srfdetr-nano-v1.0.zip -o /tmp/v.zip%s\n' "$BOLD" "$BASE_URL" "$RESET"
+  printf '  %sshasum -a 256 /tmp/v.zip%s\n' "$BOLD" "$RESET"
+
+  printf '\n%s%sENVIRONMENT%s\n' "$BOLD" "$BLUE" "$RESET"
+  printf '  %sNO_COLOR%s         Disable colour. Also disabled automatically on a pipe.\n' "$YELLOW" "$RESET"
+
+  printf '\n%sAsset set %s · tag %s · %s%s\n\n' \
+    "$DIM" "$VERSION" "$TAG" "https://github.com/fadsec-lab/fadcam-assets" "$RESET"
+}
+
+version() {
+  printf '%sFadCam downloadable assets%s\n' "$BOLD$CYAN" "$RESET"
+  printf '  build-assets.sh   %s1.2.0%s\n' "$BOLD" "$RESET"
+  printf '  asset set         %s%s%s\n' "$BOLD" "$VERSION" "$RESET"
+  printf '  release tag       %s%s%s\n' "$BOLD" "$TAG" "$RESET"
+  printf '  manifest          %s%s%s\n' "$BOLD" "$(basename "$MANIFEST")" "$RESET"
+  if [[ -f $MANIFEST ]]; then
+    local n
+    n=$(python3 -c "import json,sys;print(len(json.load(open(sys.argv[1]))['assets']))" \
+          "$MANIFEST" 2>/dev/null || echo '?')
+    printf '  manifest entries  %s%s%s\n' "$BOLD" "$n" "$RESET"
+  else
+    printf '  manifest          %snot generated yet%s\n' "$DIM" "$RESET"
+  fi
+  printf '  source            %shttps://github.com/fadsec-lab/fadcam-assets%s\n' "$DIM" "$RESET"
+  printf '  license           %sGPL-3.0 (app) · see LICENSES.zip for bundled components%s\n\n' \
+    "$DIM" "$RESET"
+}
+
+CHECK_ONLY=0
+case "${1:-}" in
+  -c|--check) CHECK_ONLY=1 ;;
+  -h|--help)  usage; exit 0 ;;
+  -V|--version) version; exit 0 ;;
+  "") ;;
+  *)
+    printf '\n%s✗ unknown option%s %s\n' "$RED$BOLD" "$RESET" "$1" >&2
+    printf '  try %s--help%s\n\n' "$BOLD" "$RESET" >&2
+    exit 2 ;;
+esac
+
 
 step()  { printf '\n%s▸ %s%s\n' "$BOLD$CYAN" "$*" "$RESET"; }
 info()  { printf '  %s\n' "$*"; }
@@ -156,10 +234,11 @@ fi
 step "3/4  Building the all-in-one bundle"
 rm -rf "$DIST"
 mkdir -p "$DIST"
-info "dist/ recreated (previous contents discarded, by design)"
+info "dist/ recreated; previous contents discarded"
 
-# The bundle is for humans, mirrors and offline setups. The app never downloads it: it
-# fetches only the one file matching the device ABI, so this zip is pure convenience.
+# The combined archive is for offline installs and manual downloads. The app never fetches
+# it: it requests only the single file matching the device ABI, so this archive exists to
+# make one download carry every component rather than for the app itself.
 ( cd "$ASSETS" && zip -9 -q -X "$DIST/fadcam-assets-v${VERSION}-all.zip" \
     opencv-*.zip ffmpeg-*.zip rfdetr-*.zip LICENSES.zip )
 ok "dist/fadcam-assets-v${VERSION}-all.zip  $(du -h "$DIST/fadcam-assets-v${VERSION}-all.zip" | cut -f1)"
@@ -246,22 +325,23 @@ PY
 
 # ---------------------------------------------------------------------------------------
 step "Done"
-ok "assets/    ${#EXPECTED[@]} published files, unchanged"
-ok "dist/      all-in-one bundle for humans and mirrors"
-ok "manifest   manifest-v${VERSION}.json"
+ok "assets/     ${#EXPECTED[@]} published files, all verified, none modified"
+ok "dist/       fadcam-assets-v${VERSION}-all.zip — every published file in one archive"
+ok "manifest    manifest-v${VERSION}.json regenerated from the files on disk"
 
 # Copy-ready commands. Printed dim so they read as output, and complete so nothing has to
 # be assembled from memory. The app's own manifest must be updated to match this one, or
 # every installed build will reject the new files.
 step "Publish a new release"
-printf '  %sThe app pins these hashes. Copy the generated manifest into FadCam first:%s\n' "$DIM" "$RESET"
+printf '  %sThe app verifies downloads against its own copy of the manifest. Update it first:%s\n' "$DIM" "$RESET"
 cmd "cp manifest-v${VERSION}.json ../FadCam/app/src/full/assets/assets-manifest.json"
-printf '\n  %sThen tag and attach every file:%s\n' "$DIM" "$RESET"
+printf '\n  %sThen commit, tag, and attach every file to the release:%s\n' "$DIM" "$RESET"
 cmd "git add -A && git commit -m \"assets: ${TAG}\" && git push"
 cmd "gh release create ${TAG} assets/* dist/* \\"
 cmd "  --title \"FadCam downloadable assets v${VERSION}\" \\"
 cmd "  --notes \"See README.md. Verified by ./build-assets.sh --check.\""
-printf '\n  %sVerify a published file without downloading the app:%s\n' "$DIM" "$RESET"
+printf '\n  %sConfirm a published file matches the manifest:%s\n' "$DIM" "$RESET"
 cmd "curl -sL ${BASE_URL}rfdetr-nano-v1.0.zip -o /tmp/v.zip"
 cmd "shasum -a 256 /tmp/v.zip"
-printf '\n  %sNever replace a file under an existing tag — every installed app pins its hash.%s\n\n' "$YELLOW" "$RESET"
+printf '\n  %sA published file is never replaced under an existing tag: installed apps%s\n' "$YELLOW" "$RESET"
+printf '  %sverify against that exact SHA-256, so changing it would break them.%s\n\n' "$YELLOW" "$RESET"
